@@ -45,7 +45,8 @@ const GUIDE = {
   book: 'Los 6 talentos laborales',
   author: 'Patrick Lencioni',
 
-  steps: ['Diagnóstico', 'Concepto clave', 'Zona de trabajo', 'Plan de acción', 'Reflexión'],
+  // Nombres fijos de las etapas en la plantilla maestra (no cambiar entre apps).
+  steps: ['Diagnóstico', 'Concepto', 'Análisis', 'Plan', 'Reflexión'],
 
   /* ---------- Sección 1 · Diagnóstico inicial ---------- */
   diagnostic: {
@@ -249,7 +250,7 @@ const GUIDE = {
   /* ---------- Módulo de conversión ---------- */
   lead: {
     title: 'Descarga tu reporte personalizado',
-    text: 'Recibe en PDF los resultados de tu Diagnóstico Inicial y de tu Reflexión de Cierre.',
+    text: 'Recibe en PDF los resultados de tu Diagnóstico, tu Plan de acción y tu Reflexión de cierre.',
     consent: 'Acepto recibir una encuesta de satisfacción de seguimiento posterior por parte de Klevam.',
     button: 'Descargar reporte en PDF'
   }
@@ -423,7 +424,7 @@ function renderChrome() {
   $('#stepper').innerHTML = GUIDE.steps.map((name, i) => `
     <button type="button" class="stepper__item ${stepDone(i) ? 'is-done' : ''}" data-action="goto" data-index="${i}"
       ${i === s ? 'aria-current="step"' : ''} ${canVisit(i) ? '' : 'disabled'}>
-      <span class="mono">${pad(i + 1)}</span>${esc(name)}
+      <span class="stepper__num">${i + 1}.</span> ${esc(name)}
     </button>`).join('');
 
   sections.forEach((el, i) => { el.hidden = i !== s; });
@@ -809,7 +810,7 @@ function leadHtml() {
         <span class="check__text">${esc(l.consent)}</span>
       </label>
       <button type="submit" class="btn btn--primary btn--block" id="downloadBtn" style="margin-top:16px" disabled>${esc(l.button)}</button>
-      <p class="lead__note">${diagOk ? 'Incluye tu Diagnóstico Inicial y tu Reflexión de Cierre.' : 'Completa primero el Diagnóstico Inicial (paso 1).'}</p>
+      <p class="lead__note">${diagOk ? 'Incluye tu Diagnóstico, tu Plan y tu Reflexión.' : 'Completa primero el Diagnóstico Inicial (paso 1).'}</p>
     </form>`;
 }
 
@@ -1189,6 +1190,24 @@ function buildReport(JsPDF, data) {
   sectionTitle('Sección 1 · Diagnóstico inicial', GUIDE.diagnostic.title);
   box(d.tone, d.title, `${d.yes} / ${d.total} respuestas "Sí"`, d.text);
   GUIDE.diagnostic.questions.forEach((question, i) => answerRow(i + 1, question, state.diag[i] === 'si' ? 'Sí' : 'No'));
+  y += 10;
+
+  /* --- 4. Plan de acción --- */
+  sectionTitle('Sección 4 · Plan de acción', GUIDE.plan.title);
+  if (isComplete(state.test)) {
+    const t = talentResult();
+    const zones = GUIDE.plan.phases.filter((ph) => t.phases.includes(ph.id)).map((ph) => ph.name).join(' y ');
+    box('ok', t.natural.map((x) => x.name).join(' y '), 'Tus talentos naturales',
+      `Tu zona: ${zones}. Frustraciones a delegar: ${t.frustracion.map((x) => x.name).join(' y ')}.`);
+  }
+  const items = planItems();
+  const chosen = state.plan.filter((id) => items[id]);
+  if (chosen.length) {
+    write('Tus tareas inmediatas, en orden de prioridad:', { size: 10.5, color: C.text2, gap: 8 });
+    chosen.forEach((id, i) => answerRow(i + 1, items[id].text, items[id].phase));
+  } else {
+    write('No seleccionaste tareas en el Plan de acción.', { size: 10.5, color: C.text2, gap: 8 });
+  }
   y += 10;
 
   /* --- 5. Reflexión de cierre --- */
