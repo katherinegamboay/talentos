@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-H7DG1QETKC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-H7DG1QETKC');
+</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Descubre tus talentos laborales · Klevam</title>
@@ -24,7 +33,11 @@
   <header class="topbar">
     <div class="topbar__inner">
       <a class="logo" href="./" aria-label="Klevam, inicio">klevam</a>
-      <span class="step-indicator mono" id="stepIndicator" aria-live="polite">PASO 01 / 05</span>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <!-- Borra el progreso guardado y vuelve a la etapa 1 (lógica en app.js, #resetBtn) -->
+        <button type="button" class="link-btn" id="resetBtn">Borrar datos</button>
+        <span class="step-indicator mono" id="stepIndicator" aria-live="polite">PASO 01 / 05</span>
+      </div>
     </div>
     <div class="progress" role="progressbar" aria-label="Progreso de la guía" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" id="progressBar">
       <div class="progress__fill" id="progressFill"></div>
@@ -54,7 +67,6 @@
   <footer class="footer">
     <div class="footer__inner">
       <span class="mono footer__brand" id="footerBrand"></span>
-      <button type="button" class="link-btn" id="resetBtn">Reiniciar diagnóstico</button>
     </div>
   </footer>
 
