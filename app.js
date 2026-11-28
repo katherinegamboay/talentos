@@ -1052,6 +1052,24 @@ function sendToWebhook(payload) {
   } catch (e) { /* ignore */ }
 }
 
+// Conversión (Lead): se dispara tras validar los datos y descargar el PDF,
+// una sola vez por sesión del navegador aunque el usuario vuelva a descargar.
+const LEAD_SESSION_KEY = `klevam:lead-enviado:${GUIDE.slug}`;
+
+function trackLeadOnce() {
+  try {
+    if (sessionStorage.getItem(LEAD_SESSION_KEY)) return;
+    sessionStorage.setItem(LEAD_SESSION_KEY, '1');
+  } catch (e) { /* sin sessionStorage: se envía igual */ }
+
+  if (typeof fbq === 'function') {
+    fbq('track', 'Lead', { content_name: 'Diagnostico Talentos Laborales' });
+  }
+  if (typeof gtag === 'function') {
+    gtag('event', 'generate_lead', { event_category: 'conversion', event_label: 'talentos_pdf' });
+  }
+}
+
 function loadScript(src) {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
@@ -1084,6 +1102,7 @@ async function handleDownload() {
     const JsPDF = await getJsPDF();
     const doc = buildReport(JsPDF, { email: state.email, date: new Date() });
     doc.save(`klevam-reporte-${GUIDE.slug}.pdf`);
+    trackLeadOnce();
     toast('Reporte descargado');
   } catch (err) {
     console.error(err);
