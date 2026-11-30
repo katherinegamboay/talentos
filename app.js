@@ -108,20 +108,11 @@ const GUIDE = {
 
   /* ---------- Sección 3 · Zona de trabajo ---------- */
   workzone: {
-    title: 'Identifica tus fortalezas y frustraciones',
-    intro: 'Dos ejercicios prácticos: primero audita tus tareas reales de la semana y después descubre tus 6 talentos laborales con el test.',
-    exA: {
-      tab: 'A · Auditoría de tareas',
-      title: 'Ejercicio A · Auditoría de tareas diarias',
-      intro: 'Haz una lluvia de ideas sobre las tareas que realizas habitualmente en tu semana. Luego evalúa honestamente si te dan energía o te agotan.',
-      example: { task: 'Generar reportes analíticos mensuales', energy: 'Me agota', skill: 'Bueno' },
-      energyOptions: ['Me da energía', 'Me agota'],
-      skillOptions: ['Excelente', 'Bueno', 'Malo'],
-      minRows: 3
-    },
+    // Regla de la plantilla maestra: el Análisis tiene SIEMPRE un solo ejercicio (exB).
+    title: 'Test de talentos laborales',
+    intro: 'Descubre tus 6 talentos laborales y las 2 etapas del trabajo donde rindes mejor. Tu Plan de acción se arma con estos resultados.',
     exB: {
-      tab: 'B · Test de talentos',
-      title: 'Ejercicio B · Identificando tus 6 talentos laborales',
+      title: 'Identificando tus 6 talentos laborales',
       intro: 'Lee cada una de las siguientes 50 situaciones o tareas laborales. No pienses en si eres «capaz» de hacerlas (todos podemos hacer cosas que no nos gustan), sino en cómo te hacen sentir cuando te toca hacerlas. Elige solo una opción por afirmación.',
       options: [
         { value: 'A', label: 'Me da energía', hint: 'Me emociona y el tiempo se me pasa volando. (Talento natural)' },
@@ -200,7 +191,7 @@ const GUIDE = {
   /* ---------- Sección 4 · Plan de acción ---------- */
   plan: {
     title: 'Potenciando tus talentos',
-    intro: 'Una vez identificados tus talentos y frustraciones, el objetivo es rediseñar tu trabajo. Marca las tareas que vas a hacer más o a delegar y ordénalas por prioridad.',
+    intro: 'Una vez identificados tus talentos y frustraciones, el objetivo es rediseñar tu trabajo. Marca al menos una tarea que vas a hacer más y una tarea que vas a tratar de delegar, ordénalas por prioridad.',
     phases: [
       {
         id: 'ideacion', name: 'Ideación', talents: 'Pensamiento y Creatividad',
@@ -267,12 +258,10 @@ function defaultState() {
     step: 0,
     diag: GUIDE.diagnostic.questions.map(() => null),          // 'si' | 'no' | null
     quote: 0,
-    workTab: 'A',
-    tasks: Array.from({ length: GUIDE.workzone.exA.minRows }, () => ({ task: '', energy: '', skill: '' })),
     test: GUIDE.workzone.exB.questions.map(() => null),          // 'A' | 'B' | 'C' | null
     testPage: 0,
     plan: [],                                                    // ids de tareas seleccionadas, en orden de prioridad
-    customTasks: [],                                             // { id, text }
+    customTasks: [],                                             // tareas propias: { id, text, type: 'do' | 'del' }
     quiz: GUIDE.quiz.questions.map(() => null),                  // true | false | null
     quizSubmitted: false,
     email: '',
@@ -342,8 +331,16 @@ function talentResult() {
   natural.forEach((s) => (category[s.id] = 'natural'));
   competencia.forEach((s) => (category[s.id] = 'competencia'));
   frustracion.forEach((s) => (category[s.id] = 'frustracion'));
-  const phases = [...new Set(natural.map((s) => TALENTS[s.id].phase))];
-  return { scores, natural, competencia, frustracion, category, phases };
+  // Etapas del trabajo ordenadas por % de respuestas (A) "Me da energía"; desempate: menos (C).
+  const phaseScores = GUIDE.concept.phases.map((ph) => {
+    const ts = scores.filter((s) => ph.talents.includes(s.id));
+    const total = ts.reduce((n, s) => n + s.total, 0);
+    const A = ts.reduce((n, s) => n + s.A, 0);
+    const C = ts.reduce((n, s) => n + s.C, 0);
+    return { id: ph.id, name: ph.name, A, C, total, pct: Math.round((A / total) * 100), cPct: C / total };
+  }).sort((x, y) => (y.A / y.total - x.A / x.total) || (x.cPct - y.cPct));
+  const topPhases = phaseScores.slice(0, 2);
+  return { scores, natural, competencia, frustracion, category, phaseScores, topPhases };
 }
 
 function quizResult() {
@@ -351,20 +348,6 @@ function quizResult() {
   const correct = q.questions.filter((item, i) => state.quiz[i] === item.answer).length;
   const level = q.scoring.find((s) => correct >= s.min);
   return { correct, total: q.questions.length, ...level };
-}
-
-function auditSummary() {
-  const rows = state.tasks.filter((t) => t.task.trim());
-  const gives = rows.filter((t) => t.energy === 'Me da energía');
-  const drains = rows.filter((t) => t.energy === 'Me agota');
-  return {
-    rows,
-    gives,
-    drains,
-    genius: gives.filter((t) => t.skill === 'Excelente' || t.skill === 'Bueno'),
-    toDelegate: drains,
-    toDevelop: gives.filter((t) => t.skill === 'Malo')
-  };
 }
 
 /* ==========================================================================
@@ -400,8 +383,25 @@ function renderShell() {
   $('#footerBrand').textContent = `${BRAND.url} · ${GUIDE.title}`;
 }
 
+// Tareas del Plan válidas: solo las de las 2 etapas más fuertes del test.
+function allowedPlanIds() {
+  if (!isComplete(state.test)) return [];
+  const top = talentResult().topPhases.map((p) => p.id);
+  // Las tareas propias ("custom-do-…" / "custom-del-…") siempre cuentan.
+  return state.plan.filter((id) => id.startsWith('custom-') || top.includes(id.split('-')[0]));
+}
+
+function planReady() {
+  const ids = allowedPlanIds();
+  return ids.some((id) => id.includes('-do-')) && ids.some((id) => id.includes('-del-'));
+}
+
 function canVisit(i) {
-  return i === 0 || isComplete(state.diag);
+  if (i === 0) return true;
+  if (!isComplete(state.diag)) return false;
+  if (i >= 3 && !isComplete(state.test)) return false;   // Plan: requiere el test completo
+  if (i >= 4 && !planReady()) return false;              // Reflexión: 1 "hacer más" + 1 "delegar"
+  return true;
 }
 
 function stepDone(i) {
@@ -409,7 +409,7 @@ function stepDone(i) {
     case 0: return isComplete(state.diag);
     case 1: return state.step > 1;
     case 2: return isComplete(state.test);
-    case 3: return state.plan.length > 0;
+    case 3: return planReady();
     case 4: return state.quizSubmitted;
     default: return false;
   }
@@ -435,8 +435,12 @@ function renderChrome() {
   next.hidden = s === TOTAL_STEPS - 1;
   next.textContent = s === TOTAL_STEPS - 2 ? 'Ir a la reflexión final' : 'Siguiente';
   next.disabled = !canVisit(s + 1);
-  $('#navHint').textContent = (s === 0 && !isComplete(state.diag))
-    ? `Responde las ${GUIDE.diagnostic.questions.length} preguntas para continuar.` : '';
+  const hints = {
+    0: !isComplete(state.diag) && `Responde las ${GUIDE.diagnostic.questions.length} preguntas para continuar.`,
+    2: !isComplete(state.test) && `Responde las ${GUIDE.workzone.exB.questions.length} afirmaciones del test para continuar.`,
+    3: !planReady() && 'Marca al menos una tarea para hacer más y una para delegar para ir a la reflexión.'
+  };
+  $('#navHint').textContent = hints[s] || '';
 }
 
 /* ---------- Sección 1 · Diagnóstico ---------- */
@@ -528,64 +532,12 @@ function renderConcept() {
     </div>`;
 }
 
-/* ---------- Sección 3 · Zona de trabajo ---------- */
+/* ---------- Sección 3 · Análisis (un solo ejercicio: el test) ---------- */
 function renderWorkzone() {
   const w = GUIDE.workzone;
-  const tab = state.workTab;
   sections[2].innerHTML = `
     ${stepHead(2, w.title, w.intro)}
-    <div class="tabs" role="tablist">
-      <button type="button" class="tab" role="tab" data-action="tab" data-value="A" aria-selected="${tab === 'A'}">${esc(w.exA.tab)}</button>
-      <button type="button" class="tab" role="tab" data-action="tab" data-value="B" aria-selected="${tab === 'B'}">${esc(w.exB.tab)}</button>
-    </div>
-    <div id="workPanel">${tab === 'A' ? exerciseAHtml() : exerciseBHtml()}</div>`;
-}
-
-function exerciseAHtml() {
-  const a = GUIDE.workzone.exA;
-  const opts = (list, val, ph) => `<option value="" ${val ? '' : 'selected'} disabled>${ph}</option>` +
-    list.map((o) => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('');
-  return `
-    <h3 class="block__title">${esc(a.title)}</h3>
-    <p class="block__sub">${esc(a.intro)}</p>
-    <p class="example-row"><span class="mono">Ejemplo</span> · ${esc(a.example.task)} → ${esc(a.example.energy)} · ${esc(a.example.skill)}</p>
-    <div class="task-table" id="taskTable">
-      ${state.tasks.map((t, i) => `
-        <div class="task-row">
-          <div class="task-row__top">
-            <input class="input" id="task-${i}" type="text" maxlength="120" placeholder="Tarea habitual ${i + 1}"
-              value="${esc(t.task)}" data-field="task" data-index="${i}" aria-label="Tarea habitual ${i + 1}">
-            <button type="button" class="icon-btn" data-action="task-del" data-index="${i}" aria-label="Eliminar tarea ${i + 1}">×</button>
-          </div>
-          <div class="task-row__selects">
-            <div>
-              <span class="field-label">¿Me da energía o me agota?</span>
-              <select class="select" data-field="energy" data-index="${i}" aria-label="Energía de la tarea ${i + 1}">${opts(a.energyOptions, t.energy, 'Elegir')}</select>
-            </div>
-            <div>
-              <span class="field-label">Nivel de destreza</span>
-              <select class="select" data-field="skill" data-index="${i}" aria-label="Destreza en la tarea ${i + 1}">${opts(a.skillOptions, t.skill, 'Elegir')}</select>
-            </div>
-          </div>
-        </div>`).join('')}
-    </div>
-    <button type="button" class="btn btn--ghost btn--block" data-action="task-add" style="margin-top:10px">+ Agregar tarea</button>
-    <div id="auditSummary">${auditSummaryHtml()}</div>`;
-}
-
-function auditSummaryHtml() {
-  const s = auditSummary();
-  if (!s.rows.length) return `<div class="pending">Escribe al menos una tarea para ver tu balance de energía.</div>`;
-  const list = (arr) => arr.map((t) => `<li>${esc(t.task)}</li>`).join('');
-  return `
-    <div class="summary-grid">
-      <div class="stat"><span class="stat__value">${s.rows.length}</span><span class="stat__label">Tareas evaluadas</span></div>
-      <div class="stat state-ok"><span class="stat__value">${s.gives.length}</span><span class="stat__label">Me dan energía</span></div>
-      <div class="stat state-warn"><span class="stat__value">${s.drains.length}</span><span class="stat__label">Me agotan</span></div>
-    </div>
-    ${s.genius.length ? `<div class="result state-ok"><h4 class="result__title">Haz más de esto</h4><p class="result__text">Te dan energía y además las haces bien:</p><ul class="insight-list">${list(s.genius)}</ul></div>` : ''}
-    ${s.toDelegate.length ? `<div class="result state-warn"><h4 class="result__title">Candidatas a delegar o automatizar</h4><p class="result__text">Te quitan energía, aunque las hagas bien:</p><ul class="insight-list">${list(s.toDelegate)}</ul></div>` : ''}
-    ${s.toDevelop.length ? `<div class="result" style="border-color:var(--border)"><h4 class="result__title">Disfrutas, pero aún puedes mejorar</h4><ul class="insight-list">${list(s.toDevelop)}</ul></div>` : ''}`;
+    <div id="workPanel">${exerciseBHtml()}</div>`;
 }
 
 function exerciseBHtml() {
@@ -598,7 +550,6 @@ function exerciseBHtml() {
   const slice = b.questions.slice(start, start + TEST_PAGE_SIZE);
 
   return `
-    <h3 class="block__title">${esc(b.title)}</h3>
     <p class="block__sub">${esc(b.intro)}</p>
     <div class="legend surface">
       ${b.options.map((o) => `<div class="legend__item"><span class="legend__key">(${o.value})</span><span><strong>${esc(o.label)}:</strong> ${esc(o.hint)}</span></div>`).join('')}
@@ -662,6 +613,19 @@ function testResultHtml() {
             <div class="bar__nums">A ${s.A} · B ${s.B} · C ${s.C} <span class="muted">de ${s.total}</span></div>
           </div>`).join('')}
       </div>
+      <h3 class="block__title" style="margin-top:28px">Tus 2 etapas más fuertes</h3>
+      <p class="block__sub">% de respuestas «Me da energía» en cada etapa del trabajo. Tu Plan de acción se basa en las dos primeras.</p>
+      <div class="bars">
+        ${r.phaseScores.map((ph, i) => `
+          <div class="bar">
+            <div class="bar__head">
+              <span class="bar__name">${esc(ph.name)}</span>
+              ${i < 2 ? '<span class="bar__tag state-ok">Tu etapa fuerte</span>' : ''}
+            </div>
+            <div class="bar__track" aria-hidden="true"><span class="bar__a" style="width:${ph.pct}%"></span></div>
+            <div class="bar__nums">${ph.pct} % · A ${ph.A} de ${ph.total}</div>
+          </div>`).join('')}
+      </div>
       <div class="result-groups">
         <div class="result state-ok"><span class="result__score">${esc(b.results.natural.title)}</span><h4 class="result__title">${esc(names(r.natural))}</h4><p class="result__text">${esc(b.results.natural.text)}</p></div>
         <div class="result" style="border-color:var(--border)"><span class="result__score muted">${esc(b.results.competencia.title)}</span><h4 class="result__title">${esc(names(r.competencia))}</h4><p class="result__text muted">${esc(b.results.competencia.text)}</p></div>
@@ -677,12 +641,12 @@ function planItems() {
     p.doMore.forEach((t, i) => (items[`${p.id}-do-${i}`] = { text: `Hacer más: ${t}`, phase: p.name }));
     p.delegate.forEach((t, i) => (items[`${p.id}-del-${i}`] = { text: `Delegar: ${t}`, phase: p.name }));
   });
-  state.customTasks.forEach((c) => (items[c.id] = { text: c.text, phase: 'Tarea propia' }));
+  state.customTasks.forEach((c) => (items[c.id] = { text: `${c.type === 'do' ? 'Hacer más' : 'Delegar'}: ${c.text}`, phase: 'Tarea propia' }));
   return items;
 }
 
 function priorityListHtml(items = planItems()) {
-  const ids = state.plan.filter((id) => items[id]);
+  const ids = allowedPlanIds().filter((id) => items[id]);
   if (!ids.length) return `<div class="pending">Aún no has seleccionado tareas.</div>`;
   return `<ol class="priority-list">
     ${ids.map((id, i) => `
@@ -699,9 +663,12 @@ function priorityListHtml(items = planItems()) {
 
 function renderPlan() {
   const p = GUIDE.plan;
-  const testDone = isComplete(state.test);
-  const rec = testDone ? talentResult() : null;
-  const recommended = rec ? rec.phases : [];
+  if (!isComplete(state.test)) {   // respaldo: el paso 4 exige el test completo
+    sections[3].innerHTML = `${stepHead(3, p.title, p.intro)}<div class="pending">Completa el test del paso 3 para ver tu plan.</div>`;
+    return;
+  }
+  const r = talentResult();
+  const top = r.topPhases;
   const items = planItems();
   const checkbox = (id, label) => `
     <label class="check">
@@ -709,15 +676,13 @@ function renderPlan() {
       <span class="check__text">${esc(label)}</span>
     </label>`;
 
-  const banner = rec
-    ? `<div class="result state-ok"><span class="result__score">Según tu test</span><h3 class="result__title">Tus talentos naturales: ${esc(rec.natural.map((s) => s.name).join(' y '))}</h3><p class="result__text">Te recomendamos empezar por la fase marcada como «Tu zona».</p></div>`
-    : `<div class="pending">Completa el test del Ejercicio B (Zona de trabajo) para ver qué fase encaja con tus talentos. <button type="button" class="link-btn" data-action="goto-test">Ir al test</button></div>`;
-
-  const order = rec ? [...p.phases].sort((a, b) => recommended.includes(b.id) - recommended.includes(a.id)) : p.phases;
-
   sections[3].innerHTML = `
     ${stepHead(3, p.title, p.intro)}
-    ${banner}
+    <div class="result state-ok">
+      <span class="result__score">Según tu test de talentos</span>
+      <h3 class="result__title">Tus 2 etapas más fuertes: ${esc(top.map((ph) => ph.name).join(' y '))}</h3>
+      <p class="result__text">Tus tareas para hacer más y para delegar salen de estas dos etapas. Tus talentos naturales: ${esc(r.natural.map((s) => s.name).join(' y '))}.</p>
+    </div>
 
     <div class="block">
       <h3 class="block__title">Tus tareas inmediatas</h3>
@@ -725,28 +690,37 @@ function renderPlan() {
       <div id="priorityList">${priorityListHtml(items)}</div>
     </div>
 
-    ${order.map((ph) => `
-      <div class="card phase-plan ${recommended.includes(ph.id) ? 'is-recommended' : ''}">
+    ${top.map((t, k) => {
+      const ph = GUIDE.plan.phases.find((x) => x.id === t.id);
+      return `
+      <div class="card phase-plan is-recommended">
         <div class="phase-plan__head">
           <h3 class="phase-plan__name">${esc(ph.name)}</h3>
-          ${recommended.includes(ph.id) ? '<span class="badge">Tu zona</span>' : ''}
+          <span class="badge">Etapa fuerte ${k + 1} · ${t.pct} %</span>
         </div>
         <p class="phase-plan__talents">${esc(ph.talents)}</p>
         <span class="group-label mono">Tareas para hacer más</span>
-        ${ph.doMore.map((t, i) => checkbox(`${ph.id}-do-${i}`, t)).join('')}
+        ${ph.doMore.map((x, i) => checkbox(`${ph.id}-do-${i}`, x)).join('')}
         <span class="group-label mono">Trata de delegar</span>
-        ${ph.delegate.map((t, i) => checkbox(`${ph.id}-del-${i}`, t)).join('')}
+        ${ph.delegate.map((x, i) => checkbox(`${ph.id}-del-${i}`, x)).join('')}
         <span class="group-label mono">Roles adecuados</span>
-        <div class="chips">${ph.roles.map((r) => `<span class="chip">${esc(r)}</span>`).join('')}</div>
-      </div>`).join('')}
+        <div class="chips">${ph.roles.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
+      </div>`;
+    }).join('')}
 
     <div class="card phase-plan">
-      <h3 class="phase-plan__name">Agrega tu propia tarea</h3>
-      <p class="phase-plan__talents">¿Algo concreto de tu trabajo que quieras hacer más o delegar?</p>
-      ${state.customTasks.map((c) => checkbox(c.id, c.text)).join('')}
-      <form class="custom-add" data-action="custom-add">
-        <input class="input" type="text" name="custom" maxlength="120" placeholder="Ej.: Pedir apoyo con los reportes mensuales" aria-label="Nueva tarea propia">
-        <button type="submit" class="btn btn--primary">Añadir</button>
+      <h3 class="phase-plan__name">Agrega tus propias tareas</h3>
+      <p class="phase-plan__talents">¿Hay algo de tu trabajo que te dé energía y quieras hacer más, o algo que te agote y quieras delegar? Agrégalo a tu plan.</p>
+      ${state.customTasks.map((c) => checkbox(c.id, `${c.type === 'do' ? 'Hacer más' : 'Delegar'}: ${c.text}`)).join('')}
+      <form data-action="custom-add" style="margin-top:12px">
+        <input class="input" id="customText" type="text" name="custom" maxlength="120" placeholder="Ej.: Pedir apoyo con los reportes mensuales" aria-label="Nueva tarea propia">
+        <div class="task-row__selects" style="margin-top:8px">
+          <select class="select" id="customType" name="type" aria-label="Tipo de tarea">
+            <option value="do">Hacer más</option>
+            <option value="del">Delegar</option>
+          </select>
+          <button type="submit" class="btn btn--primary">Añadir</button>
+        </div>
       </form>
     </div>`;
 }
@@ -884,18 +858,6 @@ document.addEventListener('click', (e) => {
     }
     case 'quote-go': state.quote = index; save(); renderConcept(); break;
 
-    case 'tab': state.workTab = value; save(); renderWorkzone(); break;
-
-    case 'task-add':
-      state.tasks.push({ task: '', energy: '', skill: '' });
-      save(); renderWorkzone();
-      $(`#task-${state.tasks.length - 1}`).focus();
-      break;
-    case 'task-del':
-      state.tasks.splice(index, 1);
-      if (!state.tasks.length) state.tasks.push({ task: '', energy: '', skill: '' });
-      save(); renderWorkzone(); break;
-
     case 'test': {
       const wasDone = isComplete(state.test);
       state.test[index] = value;
@@ -921,8 +883,7 @@ document.addEventListener('click', (e) => {
       save(); renderWorkzone();
       document.getElementById(`test-q-${index}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
       break;
-    case 'goto-test':
-      state.workTab = 'B'; goTo(2); break;
+    case 'goto-test': goTo(2); break;
 
     case 'plan-move': {
       const i = state.plan.indexOf(el.dataset.id);
@@ -960,11 +921,6 @@ document.addEventListener('change', (e) => {
     return;
   }
   const { field } = el.dataset;
-  if (field === 'energy' || field === 'skill') {
-    state.tasks[Number(el.dataset.index)][field] = el.value;
-    save();
-    $('#auditSummary').innerHTML = auditSummaryHtml();
-  }
   if (field === 'consent') {
     state.consent = el.checked;
     save(); updateLeadButton();
@@ -974,11 +930,6 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   const el = e.target;
   const { field } = el.dataset;
-  if (field === 'task') {
-    state.tasks[Number(el.dataset.index)].task = el.value;
-    save();
-    $('#auditSummary').innerHTML = auditSummaryHtml();
-  }
   if (field === 'email') {
     state.email = el.value.trim();
     save();
@@ -998,9 +949,10 @@ document.addEventListener('submit', (e) => {
   if (form.dataset.action === 'custom-add') {
     e.preventDefault();
     const text = form.custom.value.trim();
-    if (!text) return;
-    const id = `custom-${Date.now()}`;
-    state.customTasks.push({ id, text });
+    if (!text) { form.custom.focus(); return; }
+    const type = form.type.value === 'del' ? 'del' : 'do';
+    const id = `custom-${type}-${Date.now()}`;
+    state.customTasks.push({ id, text, type });
     state.plan.push(id);
     save(); renderPlan(); renderChrome();
     return;
@@ -1215,12 +1167,11 @@ function buildReport(JsPDF, data) {
   sectionTitle('Sección 4 · Plan de acción', GUIDE.plan.title);
   if (isComplete(state.test)) {
     const t = talentResult();
-    const zones = GUIDE.plan.phases.filter((ph) => t.phases.includes(ph.id)).map((ph) => ph.name).join(' y ');
-    box('ok', t.natural.map((x) => x.name).join(' y '), 'Tus talentos naturales',
-      `Tu zona: ${zones}. Frustraciones a delegar: ${t.frustracion.map((x) => x.name).join(' y ')}.`);
+    box('ok', t.topPhases.map((ph) => `${ph.name} (${ph.pct} %)`).join(' y '), 'Tus 2 etapas más fuertes',
+      `Tus talentos naturales: ${t.natural.map((x) => x.name).join(' y ')}. Frustraciones a delegar: ${t.frustracion.map((x) => x.name).join(' y ')}.`);
   }
   const items = planItems();
-  const chosen = state.plan.filter((id) => items[id]);
+  const chosen = allowedPlanIds().filter((id) => items[id]);
   if (chosen.length) {
     write('Tus tareas inmediatas, en orden de prioridad:', { size: 10.5, color: C.text2, gap: 8 });
     chosen.forEach((id, i) => answerRow(i + 1, items[id].text, items[id].phase));
@@ -1257,5 +1208,5 @@ function buildReport(JsPDF, data) {
    INICIO
    ========================================================================== */
 renderShell();
-if (!canVisit(state.step)) state.step = 0;
+while (state.step > 0 && !canVisit(state.step)) state.step -= 1;
 render();
