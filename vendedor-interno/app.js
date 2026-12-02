@@ -57,10 +57,10 @@ const ACTIONS = [
 const GUIDE = {
   slug: 'vendedor-interno',
   eyebrow: 'Guía accionable',
-  title: 'Descubre el vendedor que llevas dentro',
+  title: 'Ya eres vendedor',
   book: 'Todos los trabajos son de ventas',
   author: 'Cindy McGovern',
-  leadName: 'Diagnostico Vendedor Interno', // content_name de la conversión Lead (Meta)
+  leadName: 'Diagnostico Ya Eres Vendedor', // content_name de la conversión Lead (Meta)
 
   // Nombres fijos de las etapas en la plantilla maestra (no cambiar entre apps).
   steps: ['Diagnóstico', 'Concepto', 'Análisis', 'Plan', 'Reflexión'],
@@ -139,7 +139,7 @@ const GUIDE = {
   workzone: {
     // Regla de la plantilla maestra: el Análisis tiene SIEMPRE un solo ejercicio.
     title: 'De «yo no vendo» a «vendo ayudando»',
-    intro: 'Aceptar a tu vendedor interno empieza por cambiar las creencias que te alejan de vender. Tu Plan de acción se arma con estos resultados.',
+    intro: 'Ya eres vendedor; ahora toca hacerlo a propósito, y eso empieza por cambiar las creencias que te alejan de vender. Tu Plan de acción se arma con estos resultados.',
     beliefsTitle: 'Cambia tus creencias',
     beliefsIntro: 'Lee cada pensamiento limitante y responde con sinceridad si lo piensas. Después compáralo con la mentalidad que propone Cindy McGovern y escribe qué harás distinto a partir de hoy.',
     options: [{ value: 'si', label: 'Sí, lo pienso' }, { value: 'no', label: 'No' }],
@@ -212,7 +212,7 @@ const GUIDE = {
 
   /* ---------- Sección 5 · Reflexión de cierre ---------- */
   quiz: {
-    title: '¿Ya aceptaste a tu vendedor interno?',
+    title: '¿Ya te reconoces como vendedor?',
     intro: 'Lee las siguientes afirmaciones y marca Verdadero o Falso. El objetivo es evaluar si has interiorizado los conceptos clave de la guía.',
     options: [{ value: true, label: 'Verdadero', short: 'V' }, { value: false, label: 'Falso', short: 'F' }],
     questions: [
@@ -474,7 +474,7 @@ function renderConcept() {
 
     <div class="block">
       <h3 class="block__title">Tres verdades importantes</h3>
-      <p class="block__sub">El punto de partida del libro para aceptar a tu vendedor interno.</p>
+      <p class="block__sub">El punto de partida del libro: ya eres vendedor, aunque no lo llames así.</p>
       <div class="types">
         ${c.truths.map((t) => `
           <div class="type">

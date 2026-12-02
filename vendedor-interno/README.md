@@ -1,4 +1,4 @@
-# App 2 · Descubre el vendedor que llevas dentro (Klevam)
+# App 2 · Ya eres vendedor (Klevam)
 
 Basada en el libro «Todos los trabajos son de ventas» de Cindy McGovern.
 
@@ -37,7 +37,7 @@ casilla y de descargar el PDF (`doc.save`). Envía:
 
 ```js
 if (typeof fbq === 'function') {
-  fbq('track', 'Lead', { content_name: 'Diagnostico Vendedor Interno' });
+  fbq('track', 'Lead', { content_name: 'Diagnostico Ya Eres Vendedor' });
 }
 if (typeof gtag === 'function') {
   gtag('event', 'generate_lead', { event_category: 'conversion', event_label: 'vendedor-interno_pdf' });
@@ -74,7 +74,7 @@ Pega la URL de Make / Zapier / Google Apps Script en `const WEBHOOK_URL = ""` (i
   "email": "persona@correo.com",
   "consentimiento": true,
   "fecha": "2026-11-27T13:05:00.000Z",
-  "guia": "Descubre el vendedor que llevas dentro",
+  "guia": "Ya eres vendedor",
   "slug": "vendedor-interno"
 }
 ```
