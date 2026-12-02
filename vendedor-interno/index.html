@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-H7DG1QETKC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-H7DG1QETKC');
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Descubre el vendedor que llevas dentro · Klevam</title>
+  <meta name="description" content="Guía accionable interactiva basada en el libro «Todos los trabajos son de ventas» de Cindy McGovern. Descubre cómo te relacionas con la idea de vender, cambia tus creencias y diseña tu plan de acción.">
+  <meta name="theme-color" content="#FAFAF9">
+
+  <!-- Favicon: foco encendido (SVG incrustado, sin archivos externos) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='h'%3E%3Cstop offset='0.62' stop-color='%23FCD34D' stop-opacity='0.7'/%3E%3Cstop offset='1' stop-color='%23FCD34D' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='g' cx='0.4' cy='0.36' r='0.72'%3E%3Cstop offset='0' stop-color='%23FDE68A'/%3E%3Cstop offset='0.45' stop-color='%23F6B90B'/%3E%3Cstop offset='1' stop-color='%23E3A008'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='32' cy='32' r='32' fill='url(%23h)'/%3E%3Ccircle cx='32' cy='32' r='23' fill='url(%23g)'/%3E%3Cellipse cx='25' cy='23.5' rx='6.5' ry='4.2' fill='%23FFF6D5' opacity='0.85'/%3E%3C/svg%3E">
+
+  <!-- Open Graph (vista previa al compartir en Instagram / WhatsApp) -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Descubre el vendedor que llevas dentro · Klevam">
+  <meta property="og:description" content="Pasa de «yo no vendo» a «vendo ayudando»: diagnóstico, ejercicio y plan de acción en minutos.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <!-- Meta Pixel Code -->
+  <script>
+  !function(f,b,e,v,n,t,s)
+  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+  n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];
+  s.parentNode.insertBefore(t,s)}(window, document,'script',
+  'https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', '2655018014923735');
+  fbq('track', 'PageView');
+  </script>
+  <noscript><img height="1" width="1" style="display:none"
+  src="https://www.facebook.com/tr?id=2655018014923735&ev=PageView&noscript=1"
+  /></noscript>
+  <!-- End Meta Pixel Code -->
+</head>
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <!-- ============ ENCABEZADO ============ -->
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="logo" href="./" aria-label="Klevam, inicio">klevam</a>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <!-- Borra el progreso guardado y vuelve a la etapa 1 (lógica en app.js, #resetBtn) -->
+        <button type="button" class="link-btn" id="resetBtn">Borrar datos</button>
+        <span class="step-indicator mono" id="stepIndicator" aria-live="polite">PASO 01 / 05</span>
+      </div>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Progreso de la guía" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" id="progressBar">
+      <div class="progress__fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <!-- ============ CONTENIDO ============ -->
+  <main class="container" id="main">
+    <div class="intro" id="guideIntro"></div>
+
+    <nav class="stepper" id="stepper" aria-label="Secciones de la guía"></nav>
+
+    <!-- Cada sección se rellena desde app.js con el contenido de la guía -->
+    <section class="step" id="step-1" data-step="0" aria-labelledby="step-1-title"></section>
+    <section class="step" id="step-2" data-step="1" aria-labelledby="step-2-title" hidden></section>
+    <section class="step" id="step-3" data-step="2" aria-labelledby="step-3-title" hidden></section>
+    <section class="step" id="step-4" data-step="3" aria-labelledby="step-4-title" hidden></section>
+    <section class="step" id="step-5" data-step="4" aria-labelledby="step-5-title" hidden></section>
+
+    <div class="nav-buttons">
+      <button type="button" class="btn btn--ghost" id="prevBtn">Anterior</button>
+      <button type="button" class="btn btn--primary" id="nextBtn">Siguiente</button>
+    </div>
+    <p class="nav-hint" id="navHint" aria-live="polite"></p>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <span class="mono footer__brand" id="footerBrand"></span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Generación del PDF en el navegador (con respaldo automático en app.js si el CDN falla) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
